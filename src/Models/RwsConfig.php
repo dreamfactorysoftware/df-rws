@@ -3,6 +3,7 @@
 use DreamFactory\Core\Exceptions\BadRequestException;
 use DreamFactory\Core\Models\BaseServiceConfigModel;
 use DreamFactory\Core\Models\ServiceCacheConfig;
+use DreamFactory\Core\Rws\Services\RemoteWeb;
 
 class RwsConfig extends BaseServiceConfigModel
 {
@@ -34,6 +35,20 @@ class RwsConfig extends BaseServiceConfigModel
     protected $encrypted = ['oauth_client_secret'];
 
     protected $protected = ['oauth_client_secret'];
+
+    /**
+     * {@inheritdoc}
+     */
+    public function validate($data, $throwException = true)
+    {
+        RemoteWeb::checkConfigAvailable([
+            'base_url'        => $this->getAttribute('base_url'),
+            'oauth_token_url' => $this->getAttribute('oauth_token_url'),
+            'options'         => $this->getAttribute('options'),
+        ], true);
+
+        return parent::validate($data, $throwException);
+    }
 
     /**
      * {@inheritdoc}

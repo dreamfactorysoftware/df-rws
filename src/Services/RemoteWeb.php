@@ -14,6 +14,7 @@ use DreamFactory\Core\Services\BaseRestService;
 use DreamFactory\Core\Utility\Environment;
 use DreamFactory\Core\Utility\ResourcesWrapper;
 use DreamFactory\Core\Utility\ResponseFactory;
+use DreamFactory\Core\Utility\ScriptingSetting;
 use DreamFactory\Core\Utility\Session;
 use DreamFactory\Core\Utility\Curl;
 use DreamFactory\Core\Enums\Verbs;
@@ -346,6 +347,23 @@ class RemoteWeb extends BaseRestService
         }
     }
 
+    /**
+     * While all scripting is disabled for this instance, refuses URLs with a scheme other than http or https, and the
+     * cURL options that use files, sockets or engines of this instance, set the URL or protocols, or take a callback
+     * (see ScriptingSetting::checkCurlOptions()).
+     *
+     * @param array $config      Service configuration: base_url, oauth_token_url and options
+     * @param bool  $withLookups Whether URLs may still hold lookup references, as in a configuration being saved
+     *
+     * @throws \DreamFactory\Core\Exceptions\ServiceUnavailableException
+     */
+    public static function checkConfigAvailable(array $config, $withLookups = false)
+    {
+        ScriptingSetting::checkHttpUrl(array_get($config, 'base_url'), 'A base URL', $withLookups);
+        ScriptingSetting::checkHttpUrl(array_get($config, 'oauth_token_url'), 'An OAuth2 token URL', $withLookups);
+        ScriptingSetting::checkCurlOptions(array_get($config, 'options'));
+    }
+
     protected static function cleanOptions(&$options)
     {
         /**
@@ -413,6 +431,12 @@ class RemoteWeb extends BaseRestService
 
             return ResponseFactory::create($result);
         }
+
+        static::checkConfigAvailable([
+            'base_url'        => $this->baseUrl,
+            'oauth_token_url' => array_get($this->config, 'oauth_token_url'),
+            'options'         => $this->options,
+        ]);
 
         $query = '';
         $cacheQuery = '';
