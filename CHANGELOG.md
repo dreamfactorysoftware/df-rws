@@ -3,6 +3,8 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Changed
+- With `DF_SCRIPTING_DISABLE=all`, remote web services use http and https URLs only, and cURL options that use files, sockets or engines of the instance, set the URL or protocols, or take a callback are refused (503).
 ## [0.14.1] - 2018-01-25
 ### Added
 - DF-1163 Added support for multipart/form-data file upload
