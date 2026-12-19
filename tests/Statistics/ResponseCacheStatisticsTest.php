@@ -90,6 +90,26 @@ class ResponseCacheStatisticsTest extends TestCase
         $this->assertTrue($this->entryCall($svc, Verbs::GET));
     }
 
+    public function testCachedGetIsAnsweredWhateverTheNoteDoes(): void
+    {
+        foreach ([NotesThatThrow::class, NotesWithoutCacheHit::class, 'DreamFactory\\Core\\Statistics\\NoSuchClass']
+                 as $notes) {
+            RemoteProbe::useNotes($notes);
+            try {
+                $svc = $this->makeService(true);
+                try {
+                    $svc->call(Verbs::GET);
+                } catch (RestException $e) {
+                }
+                $svc->cached[end($svc->lookups)] = ResponseFactory::create(['ok' => true]);
+                $this->assertSame(['ok' => true], $svc->call(Verbs::GET)->getContent(), $notes);
+            } finally {
+                RemoteProbe::useNotes(StatContext::class);
+            }
+        }
+        $this->assertSame(1, NotesThatThrow::$calls);
+    }
+
     public function testOtherVerbsAreNotLookedUpInTheCache(): void
     {
         $svc = $this->makeService(true);
@@ -122,6 +142,11 @@ class RemoteProbe extends RemoteWeb
     {
     }
 
+    public static function useNotes(string $class): void
+    {
+        self::$statisticsNotes = $class;
+    }
+
     public function call(string $verb)
     {
         $this->request = new ServiceRequest();
@@ -132,4 +157,19 @@ class RemoteProbe extends RemoteWeb
 
         return $this->processRequest();
     }
+}
+
+class NotesThatThrow
+{
+    public static int $calls = 0;
+
+    public static function cacheHit(): void
+    {
+        self::$calls++;
+        throw new \Error('note failed');
+    }
+}
+
+class NotesWithoutCacheHit
+{
 }
