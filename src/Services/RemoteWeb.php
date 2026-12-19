@@ -11,6 +11,7 @@ use DreamFactory\Core\Exceptions\InternalServerErrorException;
 use DreamFactory\Core\Exceptions\RestException;
 use DreamFactory\Core\Models\Service;
 use DreamFactory\Core\Services\BaseRestService;
+use DreamFactory\Core\Statistics\StatContext;
 use DreamFactory\Core\Utility\Environment;
 use DreamFactory\Core\Utility\ResourcesWrapper;
 use DreamFactory\Core\Utility\ResponseFactory;
@@ -495,6 +496,10 @@ class RemoteWeb extends BaseRestService
                     $cacheKey = hash('sha256', $cacheKey);
 
                     if (null !== $result = $this->getFromCache($cacheKey)) {
+                        if (class_exists(StatContext::class)) {
+                            StatContext::cacheHit();
+                        }
+
                         return $result;
                     }
                     break;
