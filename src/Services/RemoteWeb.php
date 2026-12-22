@@ -11,6 +11,7 @@ use DreamFactory\Core\Exceptions\InternalServerErrorException;
 use DreamFactory\Core\Exceptions\RestException;
 use DreamFactory\Core\Models\Service;
 use DreamFactory\Core\Services\BaseRestService;
+use DreamFactory\Core\Statistics\StatContext;
 use DreamFactory\Core\Utility\Environment;
 use DreamFactory\Core\Utility\ResourcesWrapper;
 use DreamFactory\Core\Utility\ResponseFactory;
@@ -519,6 +520,8 @@ class RemoteWeb extends BaseRestService
                     $cacheKey = hash('sha256', $cacheKey);
 
                     if (null !== $result = $this->getFromCache($cacheKey)) {
+                        static::noteCacheHit();
+
                         return $result;
                     }
                     break;
@@ -708,5 +711,24 @@ class RemoteWeb extends BaseRestService
     public function getApiDocInfo()
     {
         return ['paths' => [], 'components' => []];
+    }
+
+    /** The class that takes request statistics notes (replaceable in tests). */
+    protected static string $statisticsNotes = StatContext::class;
+
+    /**
+     * Notes, for request statistics, that the running call was answered from the response cache. Does nothing when
+     * the installed df-core has no request statistics (or no such note), and never throws.
+     */
+    protected static function noteCacheHit(): void
+    {
+        try {
+            $class = self::$statisticsNotes;
+            if (class_exists($class) && method_exists($class, 'cacheHit')) {
+                $class::cacheHit();
+            }
+        } catch (\Throwable $e) {
+            // statistics never change the response
+        }
     }
 }
